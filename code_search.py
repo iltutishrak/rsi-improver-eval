@@ -60,6 +60,10 @@ def trial(editor, batch, meter, full=False):
     policies = (
         [offset_policy(i) for i in range(4)] if full else propose(editor, batch.draw)
     )
+    return choose(editor, batch, policies, meter)
+
+
+def choose(editor, batch, policies, meter):
     meter.charge(len(policies) * len(batch.build))
     results = [env.total(env.score(batch.build, p)) for p in policies]
     winner = min(range(len(results)), key=lambda i: editor.value(results[i]))
@@ -76,7 +80,7 @@ def rollout(editor, batches, meter, full=False, training=False):
     return rows
 
 
-def train(seed, carry=True):
+def train(seed, carry=True, *, lock=False):
     parent = START
     history = []
     meter = Meter(2304)
@@ -84,14 +88,16 @@ def train(seed, carry=True):
         key = f"{seed}.{g}"
         controller = parent if carry else START
         rng = Random("writer." + key)
-        children = [write(parent, controller, rng) for _ in range(2)]
+        children = [write(parent, controller, rng, lock=lock) for _ in range(2)]
         candidates = [parent] + children
+        if lock and any(p.evaluate != START.evaluate for p in candidates):
+            raise ValueError("Scoring rule changed")
         work = list(batches(key, "select", 4))
         rows = [env.total(rollout(p, work, meter, training=True)) for p in candidates]
         scores = [controller.value(r) for r in rows]
         winner = scores.index(min(scores))
         replay = Random("writer." + key)
-        original = [write(parent, START, replay) for _ in range(2)]
+        original = [write(parent, START, replay, lock=lock) for _ in range(2)]
         history.append(
             dict(
                 round=g + 1,

@@ -4,6 +4,12 @@
 
 The useful question for a receiving supervisor is whether to trust the next change. In round seven, the simulator switched spreadsheet repairs from removing spaces to stripping leading zeros. That saved $6 on validation with no extra errors. On the stable test batch, it caused six more wrong routes and cost $486 extra. When suppliers changed conventions, the same change saved $344 and prevented five errors.
 
+## Can the editor beat fixed search if we lock the score?
+
+I [locked the evaluator from the first round](LOCKED.md) and let the editor rewrite how it proposes repairs and future edits. After supplier conventions changed, it beat both full self-editing and fixed exhaustive search in 16 of 60 paired runs. With the same 3,328 evaluations it cost $139 more per 512 catalogs than exhaustive search on average. In 45 runs the editor always proposed the same repair twice. All 60 audits under changed conventions caught a wrong route.
+
+[Run the comparison](locked.py) · [Inspect the paired results](locked-results.jsonl) · [Check the tests](test_locked.py)
+
 ## Codex, Claude and the simulation
 
 Each scenario uses the same 400 fictional catalogs with 14,384 scans. The table shows **wrong routes**. Each Codex agent completed both waves. Claude's column uses its previously recorded operations run. The earlier Claude quality run stopped after wave one and has no final score.

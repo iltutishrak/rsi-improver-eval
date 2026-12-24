@@ -88,7 +88,7 @@ def subtree(words, end):
     raise ValueError("Incomplete expression")
 
 
-def write(parent, controller, rng):
+def write(parent, controller, rng, *, lock=False):
     """Let the current program emit a typed splice, one token at a time."""
     for step in range(6):
         cursor = 0
@@ -101,6 +101,9 @@ def write(parent, controller, rng):
             return options[index]
 
         target = draw(("propose", "evaluate"))
+        # Consume the same target draw even when the host restricts the edit.
+        if lock:
+            target = "propose"
         names = INPUTS if target == "propose" else METRICS
         words = getattr(parent, target).split()
         end = draw(range(len(words)))
