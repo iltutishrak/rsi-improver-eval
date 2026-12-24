@@ -4,6 +4,12 @@
 
 The most useful result was when to stop. **The simulation already had Claude's final rule at round four.** In round seven it switched the spreadsheet fix from removing spaces to stripping leading zeros. That saved $6 on validation with the same number of errors. On the stable test batch that one change cost $486. Claude kept the existing fix. This run gives no reason to pay for a model over the earlier checkpoint.
 
+## Can the editor improve its own search and scoring rules?
+
+In a separate [recursive self-improvement experiment](RECURSION.md), each winning editor proposes and judges its own successors. Across 30 runs with equal budgets, it beat fixed exhaustive search 12 times on stable suppliers and 7 times after conventions rotated. By round seven of seed 100, it had lowered its internal price for a wrong route and kept a flawed rule. An independent audit retained the original price and blocked all 90 release attempts.
+
+[Replay the eight rounds](recursive.py) · [Check the safety boundary](test_recursive.py)
+
 ## What the business would gain or lose
 
 Each row covers the same 400 fictional catalogs and 14,384 scans under a different supplier convention. Costs assume $2 per manual check, $80 per wrong route and $5 per applied fix. Full manual review costs $28,768 and assumes perfect human decisions. All figures are simulated.
