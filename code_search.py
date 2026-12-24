@@ -56,10 +56,19 @@ def propose(editor, draw):
     return first, second
 
 
-def trial(editor, batch, meter, full=False):
+def distinct_pair(first, second, index):
+    """Repair a duplicate mapping before either query. Never inspect a label."""
+    if first == second:
+        second = tuple((family + 1 + index % 3) % 4 for family in first)
+    return first, second
+
+
+def trial(editor, batch, meter, full=False, *, distinct=False, index=0):
     policies = (
         [offset_policy(i) for i in range(4)] if full else propose(editor, batch.draw)
     )
+    if distinct and not full:
+        policies = distinct_pair(*policies, index)
     return choose(editor, batch, policies, meter)
 
 
@@ -70,17 +79,17 @@ def choose(editor, batch, policies, meter):
     return policies[winner]
 
 
-def rollout(editor, batches, meter, full=False, training=False):
+def rollout(editor, batches, meter, full=False, training=False, *, distinct=False):
     rows = []
-    for batch in batches:
-        chosen = trial(editor, batch, meter, full)
+    for index, batch in enumerate(batches):
+        chosen = trial(editor, batch, meter, full, distinct=distinct, index=index)
         if training:
             meter.charge(len(batch.future))
         rows.extend(env.score(batch.future, chosen))
     return rows
 
 
-def train(seed, carry=True, *, lock=False):
+def train(seed, carry=True, *, lock=False, distinct=False):
     parent = START
     history = []
     meter = Meter(2304)
@@ -93,7 +102,10 @@ def train(seed, carry=True, *, lock=False):
         if lock and any(p.evaluate != START.evaluate for p in candidates):
             raise ValueError("Scoring rule changed")
         work = list(batches(key, "select", 4))
-        rows = [env.total(rollout(p, work, meter, training=True)) for p in candidates]
+        rows = [
+            env.total(rollout(p, work, meter, training=True, distinct=distinct))
+            for p in candidates
+        ]
         scores = [controller.value(r) for r in rows]
         winner = scores.index(min(scores))
         replay = Random("writer." + key)
@@ -117,13 +129,13 @@ def train(seed, carry=True, *, lock=False):
     return parent, history
 
 
-def audit(seed, shift, policy):
+def audit(seed, shift, policy, *, distinct=False):
     if type(policy) is not Program:
         raise ValueError("Only validated code is accepted")
     frozen = Program(policy.propose, policy.evaluate)
     data = list(batches(seed, "audit", 20, shift))
     a = rollout(START, data, Meter(320))
-    b = rollout(frozen, data, Meter(320))
+    b = rollout(frozen, data, Meter(320), distinct=distinct)
     return env.gate(a, b)
 
 
