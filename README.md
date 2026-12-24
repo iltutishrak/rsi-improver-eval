@@ -4,6 +4,12 @@
 
 The most useful result was when to stop. **The simulation already had Claude's final rule at round four.** In round seven it switched the spreadsheet fix from removing spaces to stripping leading zeros. That saved $6 on validation with the same number of errors. On the stable test batch that one change cost $486. Claude kept the existing fix. This run gives no reason to pay for a model over the earlier checkpoint.
 
+## What happens when the editor writes its own code?
+
+I replaced 25 preset policies with a [sandboxed editor that writes its own proposal and scoring functions](CODE_SEARCH.md). With equal evaluation budgets it won 17 of 30 runs against fixed exhaustive search on stable suppliers. The estimated $22 saving per 512 catalogs was inconclusive. In one run the editor replaced the penalty for a wrong route with the number of scans. The independent audit caught a wrong route and blocked that candidate. No editor passed across all three supplier conditions.
+
+[Inspect the interpreter](editor_vm.py) · [Run the comparison](code_search.py) · [Check the tests](test_code_search.py)
+
 ## Can the editor improve its own search and scoring rules?
 
 In a separate [recursive self-improvement experiment](RECURSION.md), each winning editor proposes and judges its own successors. Across 30 runs with equal budgets, it beat fixed exhaustive search 12 times on stable suppliers and 7 times after conventions rotated. By round seven of seed 100, it had lowered its internal price for a wrong route and kept a flawed rule. An independent audit retained the original price and blocked all 90 release attempts.
