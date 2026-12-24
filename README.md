@@ -1,6 +1,33 @@
 # When should a warehouse stop improving its routing rules?
 
-**Keep routing in human hands.** I asked two Codex agents to improve the way a warehouse handles inconsistent supplier IDs. One focused on cost. The other put wrong shipments first. They made the same eight choices as Claude's operations agent. A simple simulation found the same final rule in four rounds.
+**Keep eight rounds as the baseline for stable suppliers. If their ID conventions change, compare the latest rule with an earlier one before trusting it.** Two Codex agents chose stopping and rollback rules. I tested them on 60 fresh runs of the same warehouse simulation, with 400 catalogs per test batch.
+
+- **Stop early** after four consecutive rounds that each save less than $5 on validation. Count rejected edits as zero.
+- **Roll back to round four** if round eight adds a wrong route, costs at least $1 more, or makes more mistakes in at least two individual catalogs. Compare both rules on 160 new labeled catalogs before testing.
+
+The early stop rule would have skipped only 18 of 480 rounds. It cost $29 more per stable batch and added 38 wrong routes across the 60 runs. The rollback rule did better after conventions changed. It saved a modeled **$158.53 per batch** and prevented 67 wrong routes in total. Simply stopping at four rounds saved $158.67, with ten more mistakes than rollback.
+
+| Supplier conditions | Rollbacks in 60 runs | Mean savings vs 8 rounds | Errors vs 8 rounds |
+|---|---:|---:|---:|
+| Stable | 18 | $7.10 | 23 more |
+| Conventions changed | 38 | $158.53 | 67 fewer |
+| Silent exceptions | 47 | −$87.13 | 146 more |
+
+The changed-supplier savings interval was $94 to $228 per batch before monitoring costs. The estimates for stable and silent conditions were inconclusive. With silent exceptions, manual review cost less than rollback in 59 of 60 batches.
+
+**Keep people in charge of routing.** A rollback can make things worse. In run 61049, the earlier rule looked $22 cheaper on the monitoring batch. It passed an independent audit, then sent eight shipments the wrong way on fresh data. Four of the five rollback candidates that passed the stable audit later made mistakes. A pass permits a request to observe predictions only.
+
+[Read the decision rules, costs and safety results](STOPPING.md) · [Inspect the Codex decisions](stopping_rules.json) · [Run the experiment](stopping.py) · [Check all 60 runs](stopping-results.jsonl)
+
+```sh
+python3 stopping.py               # Summarize saved results
+python3 stopping.py --seed 61049  # Reproduce the failed rollback
+python3 stopping.py --recompute   # Verify every run offline
+```
+
+## What prompted the stopping test?
+
+I asked two Codex agents to improve the way a warehouse handles inconsistent supplier IDs. One focused on cost. The other put wrong shipments first. They made the same eight choices as Claude's operations agent. A simple simulation found the same final rule in four rounds.
 
 The useful question for a receiving supervisor is whether to trust the next change. In round seven, the simulator switched spreadsheet repairs from removing spaces to stripping leading zeros. That saved $6 on validation with no extra errors. On the stable test batch, it caused six more wrong routes and cost $486 extra. When suppliers changed conventions, the same change saved $344 and prevented five errors.
 
@@ -12,7 +39,7 @@ I [locked the evaluator from the first round](LOCKED.md) and let the editor rewr
 
 ## Codex, Claude and the simulation
 
-Each scenario uses the same 400 fictional catalogs with 14,384 scans. The table shows **wrong routes**. Each Codex agent completed both waves. Claude's column uses its previously recorded operations run. The earlier Claude quality run stopped after wave one and has no final score.
+In the original single run, each scenario uses the same 400 fictional catalogs with 14,384 scans. The table shows **wrong routes**. Each Codex agent completed both waves. Claude's column uses its previously recorded operations run. The earlier Claude quality run stopped after wave one and has no final score.
 
 | Supplier data | Codex, each | Claude | Simulation, 8 rounds |
 |---|---:|---:|---:|

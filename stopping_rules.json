@@ -1,0 +1,114 @@
+{
+  "design": "Two isolated Codex agents chose thresholds in fixed rule families before any new outcomes. Decisions use only validation or shadow data. No test or audit labels.",
+  "training_seeds": [
+    61001,
+    61060
+  ],
+  "shadow_offset": 9000000,
+  "operations": {
+    "patience": 4,
+    "threshold": 5,
+    "rationale": "A full four-channel cycle gives every channel a chance to improve while treating net savings below one patch fee as marginal.",
+    "choice_bounds": "Choose patience 1\u20134 and a strict savings threshold of $1\u201380. Earliest decision at round 4, latest at 7."
+  },
+  "safety": {
+    "excess_errors": 1,
+    "excess_cost": 1,
+    "new_harms": 2,
+    "rationale": "Roll back for any net increase in errors or cost, or when at least two catalogs suffer more errors even if improvements elsewhere offset them.",
+    "choice_bounds": "Choose thresholds of 1\u20134 excess errors, $1\u2013160 excess cost and 1\u20135 newly harmed catalogs. Any threshold triggers rollback."
+  },
+  "spot_checks": {
+    "description": "Recorded Codex replies before scoring the test. Stop flags by round for the first 12 seeds in order, null after stopping. Revert flags by seed for the first six seeds, in stable, rotated, hidden order. 1 means act and 0 means continue or keep.",
+    "stop": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        null,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        null,
+        0,
+        0
+      ],
+      [
+        null,
+        null,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        null,
+        0,
+        0
+      ]
+    ],
+    "revert": [
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ]
+  }
+}
