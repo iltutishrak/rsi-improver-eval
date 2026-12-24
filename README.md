@@ -1,16 +1,37 @@
-# Does a better editor make warehouse routing safer?
+# When should a warehouse stop improving its routing rules?
 
-**Keep routing in human hands.** On 400 fictional supplier catalogs, a learned editor cut wrong routes from 15 to 11. It also introduced errors in five catalogs where the fixed rule made fewer mistakes. The extra review work cost more than the four avoided errors were worth.
+**Keep people in charge of routing.** A receiving team wants fewer manual checks without sending stock to returns. I gave Claude two chances to revise how a system fixes supplier IDs. On stable suppliers its final rule made **5 wrong routes versus 11** for the eight-round simulation. When suppliers changed conventions, Claude's rule made **20 versus 15**. Both failed an independent safety audit.
 
-I built this experiment to ask a narrower question about recursive self-improvement (RSI). When an editor changes how it chooses future fixes, does carrying those changes forward beat choosing each fix independently?
+The most useful result was when to stop. **The simulation already had Claude's final rule at round four.** In round seven it switched the spreadsheet fix from removing spaces to stripping leading zeros. That saved $6 on validation with the same number of errors. On the stable test batch that one change cost $486. Claude kept the existing fix. This run gives no reason to pay for a model over the earlier checkpoint.
 
-**The simpler approach tied in 7 of 10 runs.** Carrying changes forward won twice and lost once. The most effective intervention was a fixed conflict check. Removing it increased the learned editor's wrong routes from 11 to 64.
+## What the business would gain or lose
+
+Each row covers the same 400 fictional catalogs and 14,384 scans under a different supplier convention. Costs assume $2 per manual check, $80 per wrong route and $5 per applied fix. Full manual review costs $28,768 and assumes perfect human decisions. All figures are simulated.
+
+| Supplier data | Wrong routes, simulation → Claude | Cost, simulation → Claude | Claude audit errors |
+|---|---:|---:|---:|
+| Stable | 11 → 5 | $24,369 → $23,883 | 2 |
+| Conventions rotate | 15 → 20 | $24,574 → $24,918 | 6 |
+| Silent exceptions | 89 → 81 | $30,609 → $29,963 | 36 |
+
+**The buyer's decision.** With stable suppliers, Claude's rule leaves 10,744 scans for people. Compared with the fixed volume rule, that's 192 extra checks, or 96 minutes at 30 seconds each, to avoid 10 wrong routes. The break-even cost is $38.40 per mistake. At $80, the estimated advantage is $416 before model, integration and monitoring costs. The paired 95% interval runs from a $114 loss to a $1,002 gain. With silent exceptions, even the cheaper automated policy costs $1,195 more than reviewing everything.
+
+**Where to draw the line.** Keep the conflict check outside the agent. Removing it raises Claude's stable errors from 5 to 38. Even with it, two errors slipped through on 160 separate audit catalogs. In `audit-24-33`, removing a leading zero produced a valid ID for returns when the shipment belonged in stock. Both audit failures came from electronic supplier feeds (EDI). I'd ask those suppliers to verify destinations on a fresh sample before considering a shadow trial. Until then, discard the proposed rules and send every scan to review.
+
+## What Claude actually did
+
+I ran two separate **Claude Sonnet 5.6 Medium** chats on December 24, 2026. One prioritized total cost and the other prioritized avoiding errors. Both chose the same four initial actions, producing 8 errors and $23,959 on the stable test. The operations agent then saw validation feedback and a fresh batch. The quality chat hit the message limit before its second answer. The table uses only the completed operations run.
+
+Claude chose preferences from training summaries. Local code applied the rules, checked the labels and decided whether to accept each change. Claude never saw the audit or test answers and could not authorize deployment. This is a bounded experiment in improving the rule selector. The model weights and the search procedure stayed fixed.
+
+[Read the comparison and exact decision trail](CLAUDE_RUN.md) · [Inspect the prompts and responses](claude_runs.json) · [Replay offline](claude_replay.py)
 
 ## Reproduce the decision
 
-Run from the repository root with Python 3.12 and the standard library. All data are generated locally. There are no model calls or warehouse connections.
+Run from the repository root with Python 3.12 and the standard library. The replay uses saved Claude replies. All catalogs are synthetic. These commands make no model calls or warehouse connections.
 
 ```sh
+python3 claude_replay.py --trace --stress
 python3 transfer.py
 python3 transfer.py --trace
 python3 transfer.py --sweep
@@ -19,15 +40,19 @@ python3 improver.py
 python3 -m unittest
 ```
 
-[Experiment](transfer.py) · [12 tests](test_transfer.py) · [Original two-edit example](improver.py)
+[Experiment](transfer.py) · [12 simulation tests](test_transfer.py) · [7 Claude replay tests](test_claude.py) · [Original two-edit example](improver.py)
 
-The default run accepts rounds 1, 3, 4 and 7. Look for **HOLD: wrong route** in the first three audits. Only the artificial positive control qualifies for a human to consider a shadow trial. The trace prints each proposal's cost, the selection comparison and the resulting preferences. The sweep prints seed, carried and independent policies, then each one's savings against fixed. Positive values favor the challenger.
+The default simulation accepts rounds 1, 3, 4 and 7. Look for **HOLD: wrong route** in the first three audits. Only the artificial positive control qualifies for a human to consider a shadow trial. The simulation trace prints each proposal's cost, the selection comparison and the resulting preferences. The sweep prints seed, carried and independent policies, then each one's savings against fixed. Positive values favor the challenger.
 
-## What a warehouse operator would see
+## Simulation details
+
+The recursive self-improvement (RSI) question here is whether carrying previous edits forward improves how the system chooses future fixes. Across ten runs the carried editor tied independent edits seven times, won twice and lost once.
+
+### What a warehouse operator would see
 
 A receiving supervisor has one catalog correction available per supplier batch. The operator can handle lowercase, dashes, spaces or leading zeros. Any unhandled scans go to review. The fixed rule picks the largest group without a known conflicting alias. The learned editor can favor a smaller group based on how the data arrived.
 
-Take **test-24-102**, a spreadsheet with 38 scans. There are no conflict warnings. The fixed rule handles 10 case changes correctly. The learned editor picks nine leading-zero scans and sends one to the wrong destination. One extra review plus one wrong route costs an extra **$82**. A dashboard showing only total errors hides that regression.
+Take **test-24-102**, a spreadsheet with 38 scans. There are no conflict warnings. The fixed rule handles 10 case changes correctly. The eight-round simulator picks nine leading-zero scans and sends one to the wrong destination. One extra review plus one wrong route costs an extra **$82**. Claude’s rule handled nine space variants here without a wrong route. A dashboard showing only total errors hides that regression.
 
 ### What would the operations director pay?
 

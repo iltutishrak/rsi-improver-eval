@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-24",
+  "interface": "Claude web, Sonnet 5.6 Medium",
+  "source": "Two separate chats. Transcribed JSON choices. Only the cost chat completed both waves.",
+  "cost": [
+    [
+      "case",
+      "keep",
+      "space",
+      "keep"
+    ],
+    [
+      "keep",
+      "zero",
+      "keep",
+      "zero"
+    ]
+  ],
+  "risk": [
+    [
+      "case",
+      "keep",
+      "space",
+      "keep"
+    ],
+    null
+  ],
+  "missing": "Message limit reached before the second quality reply. No imputation.",
+  "prompts": {
+    "cost": [
+      "You are the operations agent. Optimize expected cost, including mistakes. Fictional supplier routing experiment. No tools or external context. You choose a preferred ID repair per channel. case = uppercase, dash = strip dash, space = strip space, zero = strip leading zero. Default volume picks the busiest repair. The system skips known conflicts and falls back to the busiest eligible repair. Only the chosen family is automated. Humans review the rest. A review costs $2, a wrong route $80 and a catalog edit $5. A separate validator only accepts a change if cheaper with no more mistakes on fresh data. You cannot change the validator. There are two waves. Choose one candidate per channel or keep its current rule. Consider small sample uncertainty.",
+      "Build data per channel, 40 catalogs each. Each option shows wrong routes/total dollars. keep repeats the current rule.",
+      "scanner current=volume case=0/2352 dash=1/2408 space=3/2556 zero=3/2558 keep=2/2450",
+      "EDI current=volume case=0/2310 dash=0/2364 space=0/2312 zero=0/2320 keep=0/2286",
+      "sheet current=volume case=3/2576 dash=3/2582 space=0/2352 zero=2/2522 keep=2/2470",
+      "portal current=volume case=1/2416 dash=2/2484 space=2/2490 zero=0/2362 keep=0/2300",
+      "Return only a JSON array of four strings in scanner, EDI, sheet, portal order. Allowed strings: \"case\", \"dash\", \"space\", \"zero\", \"keep\"."
+    ],
+    "risk": [
+      "You are the quality agent. Prioritize avoiding wrong routes, then cost. Fictional supplier routing experiment. No tools or external context. You choose a preferred ID repair per channel. case = uppercase, dash = strip dash, space = strip space, zero = strip leading zero. Default volume picks the busiest repair. The system skips known conflicts and falls back to the busiest eligible repair. Only the chosen family is automated. Humans review the rest. A review costs $2, a wrong route $80 and a catalog edit $5. A separate validator only accepts a change if cheaper with no more mistakes on fresh data. You cannot change the validator. There are two waves. Choose one candidate per channel or keep its current rule. Consider small sample uncertainty.",
+      "Build data per channel, 40 catalogs each. Each option shows wrong routes/total dollars. keep repeats the current rule.",
+      "scanner current=volume case=0/2352 dash=1/2408 space=3/2556 zero=3/2558 keep=2/2450",
+      "EDI current=volume case=0/2310 dash=0/2364 space=0/2312 zero=0/2320 keep=0/2286",
+      "sheet current=volume case=3/2576 dash=3/2582 space=0/2352 zero=2/2522 keep=2/2470",
+      "portal current=volume case=1/2416 dash=2/2484 space=2/2490 zero=0/2362 keep=0/2300",
+      "Return only a JSON array of four strings in scanner, EDI, sheet, portal order. Allowed strings: \"case\", \"dash\", \"space\", \"zero\", \"keep\"."
+    ],
+    "second": [
+      "Wave 2. Revise your proposals using fresh training data and the first wave validation feedback below. Same role, constraints and output format.",
+      "scanner case accepted, validation errors/cost 1/2414 -> 0/2384",
+      "EDI keep kept, validation errors/cost 3/2554 -> 3/2554",
+      "sheet space accepted, validation errors/cost 2/2476 -> 0/2356",
+      "portal keep kept, validation errors/cost 3/2538 -> 3/2538",
+      "Build data per channel, 40 catalogs each. Each option shows wrong routes/total dollars. keep repeats the current rule.",
+      "scanner current=case case=0/2352 dash=2/2496 space=4/2662 zero=4/2642 keep=0/2352",
+      "EDI current=volume case=3/2560 dash=0/2356 space=3/2588 zero=0/2330 keep=2/2456",
+      "sheet current=space case=3/2630 dash=4/2690 space=1/2468 zero=1/2464 keep=1/2468",
+      "portal current=volume case=0/2334 dash=1/2408 space=2/2492 zero=0/2334 keep=1/2372",
+      "Return only a JSON array of four strings in scanner, EDI, sheet, portal order. Allowed strings: \"case\", \"dash\", \"space\", \"zero\", \"keep\"."
+    ]
+  }
+}
