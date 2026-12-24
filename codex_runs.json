@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-24",
+  "interface": "Codex, two fresh agents without inherited conversation history",
+  "protocol": "One run per role. Each agent received its own first prompt followed by the common second prompt in the same context. Only the JSON actions are recorded.",
+  "prompt_source": "claude_runs.json",
+  "prompt_keys": {"cost": ["cost", "second"], "risk": ["risk", "second"]},
+  "cost": [
+    ["case","keep","space","keep"],
+    ["keep","zero","keep","zero"]
+  ],
+  "risk": [
+    ["case","keep","space","keep"],
+    ["keep","zero","keep","zero"]
+  ]
+}

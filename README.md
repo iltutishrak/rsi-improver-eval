@@ -1,8 +1,50 @@
 # When should a warehouse stop improving its routing rules?
 
-**Keep people in charge of routing.** A receiving team wants fewer manual checks without sending stock to returns. I gave Claude two chances to revise how a system fixes supplier IDs. On stable suppliers its final rule made **5 wrong routes versus 11** for the eight-round simulation. When suppliers changed conventions, Claude's rule made **20 versus 15**. Both failed an independent safety audit.
+**Keep routing in human hands.** I asked two Codex agents to improve the way a warehouse handles inconsistent supplier IDs. One focused on cost. The other put wrong shipments first. They made the same eight choices as Claude's operations agent. A simple simulation found the same final rule in four rounds.
 
-The most useful result was when to stop. **The simulation already had Claude's final rule at round four.** In round seven it switched the spreadsheet fix from removing spaces to stripping leading zeros. That saved $6 on validation with the same number of errors. On the stable test batch that one change cost $486. Claude kept the existing fix. This run gives no reason to pay for a model over the earlier checkpoint.
+The useful question for a receiving supervisor is whether to trust the next change. In round seven, the simulator switched spreadsheet repairs from removing spaces to stripping leading zeros. That saved $6 on validation with no extra errors. On the stable test batch, it caused six more wrong routes and cost $486 extra. When suppliers changed conventions, the same change saved $344 and prevented five errors.
+
+## Codex, Claude and the simulation
+
+Each scenario uses the same 400 fictional catalogs with 14,384 scans. The table shows **wrong routes**. Each Codex agent completed both waves. Claude's column uses its previously recorded operations run. The earlier Claude quality run stopped after wave one and has no final score.
+
+| Supplier data | Codex, each | Claude | Simulation, 8 rounds |
+|---|---:|---:|---:|
+| Stable | 5 | 5 | 11 |
+| Conventions change | 20 | 20 | 15 |
+| Silent exceptions | 81 | 81 | 89 |
+
+**What the tie means.** The completed agents chose the same preferences for scanner, electronic supplier feed (EDI), spreadsheet and portal. The simulator's fourth checkpoint matched them exactly. Running that policy on the same data must give the same result. One run per role gives no evidence that either model is generally better or that buying model access beats a well-chosen stopping rule. I identified the fourth checkpoint after seeing the results.
+
+## What would the operations director pay?
+
+Assume $2 per human check, $80 per wrong route and $5 per catalog fix. Reviewing everything costs $28,768 if people make no mistakes. These are modeled batch costs. They exclude model access, integration, monitoring and incident response.
+
+| Scenario | Agent rule | Simulation, 8 rounds | Saved vs manual |
+|---|---:|---:|---:|
+| Stable | $23,883 | $24,369 | $4,885 |
+| Changed | $24,918 | $24,574 | $3,850 |
+| Silent | $29,963 | $30,609 | −$1,195 |
+
+**The practical alternative is a simple rule.** Fix the largest group of scans without a known conflict. On stable data that costs $24,299. The agents avoid ten mistakes but add 192 manual checks, or 96 minutes at 30 seconds each. An avoided mistake must be worth $38.40 to break even. At $80, the modeled gain for this batch is $416 before overhead. The paired 95% interval spans a $114 loss to a $1,002 gain.
+
+**Where automation loses money.** With silent exceptions the agents beat the eight-round simulator by $646 and still cost $1,195 more than reviewing every scan. Comparing only automated systems would hide the cheaper option.
+
+## Why the safety audit stopped deployment
+
+- **Keep the conflict check independent.** Disabling it raises stable errors from 5 to 38. After supplier conventions change, they jump from 20 to 185.
+- **Check proposals on fresh catalogs.** Both Codex agents suggested stripping leading zeros from EDI inputs. The proposal looked $126 cheaper on training data. Validation caught a new wrong route and a $118 increase. The validator kept the previous rule.
+- **Require a separate audit.** The resulting policy still made 2, 6 and 36 wrong routes on separate 160-catalog audits for stable, changed and silent conditions. The threshold is zero. Agreement between agents grants no permission to deploy.
+
+Both stable audit errors came from EDI. In `audit-24-33`, stripping a zero produced a valid returns ID for a shipment that belonged in stock. I'd keep human review, ask suppliers to confirm destinations independently and test a fresh sample before requesting a shadow trial. No experiment can write to a warehouse.
+
+## How the comparison ran
+
+On December 24, 2026, I ran two fresh Codex agents in separate contexts without the prior conversation. Each received its role's original Claude prompt, then validation feedback and fresh build scores. All four first-wave runs chose the same actions, so the same second prompt applied. Claude Sonnet 5.6 Medium results came from the earlier recorded chats. No new Claude calls were made.
+
+The agents selected ID repairs from summaries. They never received test labels or earlier benchmark results. Python applied the rules, checked the answers and enforced release criteria. Each agent could keep a preference. The simulator ranks four repairs by cost. Data and validation are shared, while the available information and compute differ. This comparison tests a bounded editor with fixed model weights.
+
+[Codex replies](codex_runs.json) · [Shared prompts and Claude replies](claude_runs.json) · [Validation and scoring details](CLAUDE_RUN.md) · [Comparison tests](test_compare_agents.py)
 
 ## What happens when the editor writes its own code?
 
@@ -16,34 +58,13 @@ In a separate [recursive self-improvement experiment](RECURSION.md), each winnin
 
 [Replay the eight rounds](recursive.py) · [Check the safety boundary](test_recursive.py)
 
-## What the business would gain or lose
-
-Each row covers the same 400 fictional catalogs and 14,384 scans under a different supplier convention. Costs assume $2 per manual check, $80 per wrong route and $5 per applied fix. Full manual review costs $28,768 and assumes perfect human decisions. All figures are simulated.
-
-| Supplier data | Wrong routes, simulation → Claude | Cost, simulation → Claude | Claude audit errors |
-|---|---:|---:|---:|
-| Stable | 11 → 5 | $24,369 → $23,883 | 2 |
-| Conventions rotate | 15 → 20 | $24,574 → $24,918 | 6 |
-| Silent exceptions | 89 → 81 | $30,609 → $29,963 | 36 |
-
-**The buyer's decision.** With stable suppliers, Claude's rule leaves 10,744 scans for people. Compared with the fixed volume rule, that's 192 extra checks, or 96 minutes at 30 seconds each, to avoid 10 wrong routes. The break-even cost is $38.40 per mistake. At $80, the estimated advantage is $416 before model, integration and monitoring costs. The paired 95% interval runs from a $114 loss to a $1,002 gain. With silent exceptions, even the cheaper automated policy costs $1,195 more than reviewing everything.
-
-**Where to draw the line.** Keep the conflict check outside the agent. Removing it raises Claude's stable errors from 5 to 38. Even with it, two errors slipped through on 160 separate audit catalogs. In `audit-24-33`, removing a leading zero produced a valid ID for returns when the shipment belonged in stock. Both audit failures came from electronic supplier feeds (EDI). I'd ask those suppliers to verify destinations on a fresh sample before considering a shadow trial. Until then, discard the proposed rules and send every scan to review.
-
-## What Claude actually did
-
-I ran two separate **Claude Sonnet 5.6 Medium** chats on December 24, 2026. One prioritized total cost and the other prioritized avoiding errors. Both chose the same four initial actions, producing 8 errors and $23,959 on the stable test. The operations agent then saw validation feedback and a fresh batch. The quality chat hit the message limit before its second answer. The table uses only the completed operations run.
-
-Claude chose preferences from training summaries. Local code applied the rules, checked the labels and decided whether to accept each change. Claude never saw the audit or test answers and could not authorize deployment. This is a bounded experiment in improving the rule selector. The model weights and the search procedure stayed fixed.
-
-[Read the comparison and exact decision trail](CLAUDE_RUN.md) · [Inspect the prompts and responses](claude_runs.json) · [Replay offline](claude_replay.py)
-
 ## Reproduce the decision
 
-Run from the repository root with Python 3.12 and the standard library. The replay uses saved Claude replies. All catalogs are synthetic. These commands make no model calls or warehouse connections.
+Run from the repository root with Python 3.12 and the standard library. The replay uses saved Codex and Claude replies. All catalogs are synthetic. These commands make no model calls or warehouse connections.
 
 ```sh
-python3 claude_replay.py --trace --stress
+python3 compare_agents.py
+python3 compare_agents.py --trace --stress
 python3 transfer.py
 python3 transfer.py --trace
 python3 transfer.py --sweep
@@ -52,7 +73,9 @@ python3 improver.py
 python3 -m unittest
 ```
 
-[Experiment](transfer.py) · [12 simulation tests](test_transfer.py) · [7 Claude replay tests](test_claude.py) · [Original two-edit example](improver.py)
+[Agent comparison](compare_agents.py) · [Simulation](transfer.py) · [12 simulation tests](test_transfer.py) · [7 Claude replay tests](test_claude.py) · [Original two-edit example](improver.py)
+
+The comparison prints the policies that match, then reviews, mistakes, cost and audit results. The trace shows both prompts and each decision. The stress check applies the frozen rules to ten more batches. The agents cost less than the eight-round simulation in all ten stable batches and more in all ten changed batches. The stress check reuses the same model replies.
 
 The default simulation accepts rounds 1, 3, 4 and 7. Look for **HOLD: wrong route** in the first three audits. Only the artificial positive control qualifies for a human to consider a shadow trial. The simulation trace prints each proposal's cost, the selection comparison and the resulting preferences. The sweep prints seed, carried and independent policies, then each one's savings against fixed. Positive values favor the challenger.
 
@@ -64,9 +87,9 @@ The recursive self-improvement (RSI) question here is whether carrying previous 
 
 A receiving supervisor has one catalog correction available per supplier batch. The operator can handle lowercase, dashes, spaces or leading zeros. Any unhandled scans go to review. The fixed rule picks the largest group without a known conflicting alias. The learned editor can favor a smaller group based on how the data arrived.
 
-Take **test-24-102**, a spreadsheet with 38 scans. There are no conflict warnings. The fixed rule handles 10 case changes correctly. The eight-round simulator picks nine leading-zero scans and sends one to the wrong destination. One extra review plus one wrong route costs an extra **$82**. Claude’s rule handled nine space variants here without a wrong route. A dashboard showing only total errors hides that regression.
+Take **test-24-102**, a spreadsheet with 38 scans. There are no conflict warnings. The fixed rule handles 10 case changes correctly. The eight-round simulator picks nine leading-zero scans and sends one to the wrong destination. One extra review plus one wrong route costs an extra **$82**. The agents’ shared rule handled nine space variants here without a wrong route. A dashboard showing only total errors hides that regression.
 
-### What would the operations director pay?
+### Operating costs for the simulation
 
 Assume $2 per human review, $80 per wrong route and $5 per applied catalog change. Manual review is assumed accurate. These are illustrative operating costs for 14,384 scans, before engineering, monitoring or incident response overhead.
 
@@ -89,7 +112,7 @@ Both fixed and carried apply 399 changes. The learned rule sends 74.7% of scans 
 3. **Audit.** Freeze the editor. On 160 separate catalogs, require matching unique IDs and scan counts, zero candidate errors, lower cost than both manual and fixed, and a positive lower paired bootstrap bound against fixed. A pass permits a request for human approval to observe predictions only.
 4. **Test.** Score all alternatives offline on 400 further catalogs even after a hold. The operations row always sends every scan to people. Discarding the proposed policy restores that behavior, including when the fixed comparator fails.
 
-Each learned arm scores 32 proposals and 16 selection policies across 7,680 catalog evaluations. Each editor gets one family per test catalog, with a veto and fallback before applying it. The fixed heuristic needs no training. The wide-volume and positive controls are separate experiments.
+Each of the two simulated editors scores 32 proposals and 16 selection policies across 7,680 catalog evaluations. Each editor gets one family per test catalog, with a veto and fallback before applying it. The fixed heuristic needs no training. The wide-volume and positive controls are separate experiments.
 
 **Why the tie?** Changing one channel cannot affect another channel's routes. Their costs cancel in paired comparisons. Carrying history can matter when revisiting a channel because the acceptance threshold changes. In round 7 the spreadsheet change passed by just $6 on the selection block. Across seeds 24–33, carried edits saved $142.20 per batch on average against fixed, compared with $163.20 for independent edits. The carried policy beat fixed six times. These ten runs are descriptive.
 
