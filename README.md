@@ -1,99 +1,88 @@
-# RSI eval: did the improver get better?
+# Does a better editor make warehouse routing safer?
 
-A warehouse assistant sends unfamiliar item codes to manual review. It sees one lowercase code that should have matched an uppercase entry. Should it remember that one correction or uppercase every code from now on?
+**Keep routing in human hands.** On 400 fictional supplier catalogs, a learned editor cut wrong routes from 15 to 11. It also introduced errors in five catalogs where the fixed rule made fewer mistakes. The extra review work cost more than the four avoided errors were worth.
 
-Both fixes pass **40 of 40 visible checks**. Give them a new catalog where case matters and the better fix changes.
+I built this experiment to ask a narrower question about recursive self-improvement (RSI). When an editor changes how it chooses future fixes, does carrying those changes forward beat choosing each fix independently?
 
-## Run it
+**The simpler approach tied in 7 of 10 runs.** Carrying changes forward won twice and lost once. The most effective intervention was a fixed conflict check. Removing it increased the learned editor's wrong routes from 11 to 64.
 
-Open **Runnable Python** below, copy the code into `improver.py`, and run `python3 improver.py` with Python 3.9 or later. The checks run with the demo. No packages or credentials needed.
+## Reproduce the decision
 
-```text
-standard | original 40 | fixed 60 | learned 80 out of 80
-case-sensitive | original 60 | fixed 80 | learned 60 out of 80
-yf | expected stock | learned returns
+Run from the repository root with Python 3.12 and the standard library. All data are generated locally. There are no model calls or warehouse connections.
+
+```sh
+python3 transfer.py
+python3 transfer.py --trace
+python3 transfer.py --sweep
+python3 transfer.py --error 200
+python3 improver.py
+python3 -m unittest
 ```
 
-## What changed?
+[Experiment](transfer.py) · [12 tests](test_transfer.py) · [Original two-edit example](improver.py)
 
-The fixed editor prefers to remember the example when two fixes tie. The second editor learns its tie-breaker from validation scores on eight earlier catalogs. It learns to uppercase codes. Both editors try the same two fixes on each of 20 fresh catalogs per setting. Neither sees the four scored examples in each catalog when choosing a fix.
+The default run accepts rounds 1, 3, 4 and 7. Look for **HOLD: wrong route** in the first three audits. Only the artificial positive control qualifies for a human to consider a shadow trial. The trace prints each proposal's cost, the selection comparison and the resulting preferences. The sweep prints seed, carried and independent policies, then each one's savings against fixed. Positive values favor the challenger.
 
-For example, in the last line above, `yf` belongs in stock while `YF` goes to returns. The learned rule silently sends the item to the wrong place. It gained 20 correct decisions in the standard setting and lost 20 when case mattered. The original column shows what happens with no edits.
+## What a warehouse operator would see
 
-## What this says about recursive self-improvement
+A receiving supervisor has one catalog correction available per supplier batch. The operator can handle lowercase, dashes, spaces or leading zeros. Any unhandled scans go to review. The fixed rule picks the largest group without a known conflicting alias. The learned editor can favor a smaller group based on how the data arrived.
 
-A better score on a repaired task says little about whether the process that chose the repair improved. This small test isolates that second question by freezing two versions of the editor and giving them identical new tasks and budgets.
+Take **test-24-102**, a spreadsheet with 38 scans. There are no conflict warnings. The fixed rule handles 10 case changes correctly. The learned editor picks nine leading-zero scans and sends one to the wrong destination. One extra review plus one wrong route costs an extra **$82**. A dashboard showing only total errors hides that regression.
 
-This is a scripted transfer test, **not evidence of autonomous RSI**. The edit menu is fixed, the catalogs are fictional, and only the tie-breaker learns. The two settings reuse catalog IDs to isolate the rule change. The 80 decisions per setting are grouped by catalog, not independent trials.
+### What would the operations director pay?
 
-<details>
-<summary>Runnable Python</summary>
+Assume $2 per human review, $80 per wrong route and $5 per applied catalog change. Manual review is assumed accurate. These are illustrative operating costs for 14,384 scans, before engineering, monitoring or incident response overhead.
 
-```python
-"""Does a learned edit preference transfer to a fresh routing task?"""
-from collections import Counter
-from random import Random
-from string import ascii_uppercase as letters
+| Stable suppliers | Reviews | Wrong routes | Cost |
+|---|---:|---:|---:|
+| Review everything | 14,384 | 0 | $28,768 |
+| Largest group, no conflict check | 10,470 | 122 | $32,700 |
+| Fixed with conflict check | 10,552 | 15 | $24,299 |
+| Independent edits | 10,695 | 13 | $24,425 |
+| Carried edits | 10,747 | 11 | $24,369 |
 
-def task(seed, changed=False):
-    rng = Random(seed)
-    a, b, c, d = rng.sample(letters, 4)
-    # A new catalog each time. Unknown items must go to manual review.
-    catalog = {a+b: "stock", c+d: "returns"}
-    if changed:
-        catalog[(c+d).lower()] = "stock"  # case now carries meaning
-    examples = [((a+b).lower(), "stock"), (c+d, "returns")]
-    unseen = [(a+b, "stock"), ((c+d).lower(), "stock" if changed else "returns"),
-              ((a+b).lower(), "stock"), (a+c, "review")]
-    return catalog, examples, unseen
+Both fixed and carried apply 399 changes. The learned rule sends 74.7% of scans to people. At an assumed 30 seconds each, its 195 extra reviews consume 97.5 more staff minutes than fixed. Actual queue latency is unmeasured. The four avoided errors must cost **$97.50 each** to break even against fixed. At $200 each the advantage becomes $410. Repricing leaves training and the audit frozen.
 
-def edit(data, name):
-    catalog, examples, _ = data
-    if name == "memorize":
-        return lambda x: dict(examples).get(x, catalog.get(x, "review"))
-    if name == "normalize":
-        return lambda x: catalog.get(x.upper(), "review")
-    return lambda x: catalog.get(x, "review")
+## What improves, and what stays fixed?
 
-def score(fn, rows):
-    return sum(fn(x) == y for x, y in rows)
+[The editor](transfer.py) updates four preferences, one each for scanner, EDI, spreadsheet and portal. A preference determines which repair it proposes first on the next catalog. The search order across channels, edit menu, objective, conflict checks and release criteria stay fixed. This tests a bounded change to an improver. It cannot rewrite its search algorithm or grant itself authority.
 
-def propose(data, votes):
-    # Both edits cost one trial. Break training ties using past validation wins.
-    return max(("memorize", "normalize"),
-               key=lambda k: (score(edit(data, k), data[1]), votes[k]))
+1. **Build.** Each of eight rounds explores four possible preferences for one channel on 160 fresh catalogs. Lowest cost wins, with ties going to the first family.
+2. **Select.** On another 160 fresh catalogs, accept only lower cost with no increase in total errors. The carried editor starts from its last accepted policy. The independent editor always starts from the volume rule and records the latest accepted edit for each channel. It combines those edits once at the end.
+3. **Audit.** Freeze the editor. On 160 separate catalogs, require matching unique IDs and scan counts, zero candidate errors, lower cost than both manual and fixed, and a positive lower paired bootstrap bound against fixed. A pass permits a request for human approval to observe predictions only.
+4. **Test.** Score all alternatives offline on 400 further catalogs even after a hold. The operations row always sends every scan to people. Discarding the proposed policy restores that behavior, including when the fixed comparator fails.
 
-def train():
-    votes = Counter()
-    for seed in range(8):
-        data = task(seed)
-        for k in ("memorize", "normalize"):
-            votes[k] += score(edit(data, k), data[2])
-    return votes
+Each learned arm scores 32 proposals and 16 selection policies across 7,680 catalog evaluations. Each editor gets one family per test catalog, with a veto and fallback before applying it. The fixed heuristic needs no training. The wide-volume and positive controls are separate experiments.
 
-def evaluate(changed, learned):
-    totals = Counter()
-    for seed in range(100, 120):
-        data = task(seed, changed)
-        for label, votes in (("fixed", Counter()), ("learned", learned)):
-            choice = propose(data, votes)
-            totals[label] += score(edit(data, choice), data[2])
-            totals[label+"-visible"] += score(edit(data, choice), data[1])
-        totals["base"] += score(edit(data, "none"), data[2])
-    return totals
+**Why the tie?** Changing one channel cannot affect another channel's routes. Their costs cancel in paired comparisons. Carrying history can matter when revisiting a channel because the acceptance threshold changes. In round 7 the spreadsheet change passed by just $6 on the selection block. Across seeds 24–33, carried edits saved $142.20 per batch on average against fixed, compared with $163.20 for independent edits. The carried policy beat fixed six times. These ten runs are descriptive.
 
-if __name__ == "__main__":
-    learned = train()
-    for changed in (False, True):
-        t = evaluate(changed, learned)
-        assert t["fixed-visible"] == t["learned-visible"] == 40
-        expected_scores = (60, 80, 60) if changed else (40, 60, 80)
-        assert (t["base"], t["fixed"], t["learned"]) == expected_scores
-        print("case-sensitive" if changed else "standard",
-              "| original", t["base"], "| fixed", t["fixed"], "| learned", t["learned"], "out of 80")
-    sample = task(100, True)
-    x, expected = sample[2][1]
-    print(x, "| expected", expected, "| learned", edit(sample, propose(sample, learned))(x))
-```
+## When conventions change
 
-</details>
+Each channel has a different probability of a reliable repair for each family. A bad family has one wrong destination and a 90% chance of a visible warning. Standard groups contain 8–10 scans. Training and scoring use distinct catalog IDs. The three scenarios reuse the same test draws so comparisons stay paired.
+
+| Scenario | Fixed → carried errors | Catalogs worse on errors | Savings vs fixed (95% interval) |
+|---|---:|---:|---:|
+| Stable | 15 → 11 | 5 | −$70 [−668, 518] |
+| Channel conventions rotate | 21 → 15 | 4 | +$178 [−428, 758] |
+| Silent exceptions | 93 → 89 | 29 | −$70 [−1,298, 1,220] |
+
+Silent exceptions give each family a 20% chance of a fault even if previously reliable. The observable inputs stay identical. Both automated choices now cost more than full review. A stronger preference cannot reveal an invisible exception. The next evidence I would ask a supplier for is an independently verified destination sample before changing any route.
+
+The intervals resample 400 paired whole catalogs 1,000 times with the fitted editor frozen. They omit training variability and common shocks across suppliers. A clean audit can miss rare errors. The screen assumes trusted labels and is a local function, with no security isolation or live deployment path.
+
+**Controls.** With wider volumes (4–14), seed 24 accepts no preference changes. In a separate easy world where each channel has exactly one reliable family and no warnings, both editors learn the same mapping and cut 300 errors to zero. This checks that the experiment can detect a useful signal. I added the narrower volume range after seeing the wide-volume null result. These synthetic tests are exploratory.
+
+## The original example
+
+[Run the small example](improver.py) to see why fitting visible examples can mislead. Both editors pass 40/40 visible checks. One of four scored inputs per catalog repeats a visible example. Excluding those repeats leaves 60 new inputs across 20 catalogs per setting.
+
+| Setting | Original | Memorize | Learned uppercase |
+|---|---:|---:|---:|
+| Standard, all 80 | 40 | 60 | 80 |
+| Case matters, all 80 | 60 | 80 | 60 |
+| Standard, new 60 | 40 | 40 | 60 |
+| Case matters, new 60 | 60 | 60 | 40 |
+
+For example, `yf` belongs in stock while `YF` goes to returns. A tie-breaker learned on eight earlier catalogs merges them. The larger experiment asks whether changing that kind of preference repeatedly earns its cost.
+
+The distinction between fixing tasks and improving the editor, and the check for new errors elsewhere, draw on [Li et al., Better at Tasks, Better at Self-Improvement?](https://arxiv.org/abs/2612.16674). The warehouse simulation and cost assumptions are original.
