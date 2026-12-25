@@ -31,6 +31,10 @@ I asked two Codex agents to improve the way a warehouse handles inconsistent sup
 
 The useful question for a receiving supervisor is whether to trust the next change. In round seven, the simulator switched spreadsheet repairs from removing spaces to stripping leading zeros. That saved $6 on validation with no extra errors. On the stable test batch, it caused six more wrong routes and cost $486 extra. When suppliers changed conventions, the same change saved $344 and prevented five errors.
 
+## What happens if the editor repeats itself on purpose?
+
+I [removed training and let the runner supply every second choice](FALLBACK.md). A fixed rule saved a modeled **$268 per 512 catalogs** with stable suppliers and cost **$140 more** when their conventions changed. Both methods saw eight examples per task. Spending the training budget on four fixed choices saved $87 after the change. The only trained editor to pass the changed-supplier screen made [13 mistakes on fresh catalogs](fallback-results.jsonl#L51).
+
 ## Can the editor win if every round tests two different fixes?
 
 I [required distinct routing proposals from the first training round](DISTINCT.md) and locked the evaluator. On 100 fresh runs after suppliers changed conventions, the editor beat both full self-editing and fixed exhaustive search 29 times. It cost $101 more than exhaustive search per 512 catalogs on average. The editor still proposed duplicates in 79% of tasks, so the host supplied most second choices. Wrong routes blocked all 100 changed-supplier audits.
