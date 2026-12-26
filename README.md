@@ -1,5 +1,7 @@
 # When should a warehouse stop improving its routing rules?
 
+[**Who should write the next update?**](NEXT_EDIT.md) I gave the trained and original writers the same routing program. The trained writer proposed a new behavior in 33 of 100 runs, the original in 60. Neither showed a clear cost advantage. [See how a promising edit lost $598 on fresh catalogs.](NEXT_EDIT.md#a-change-i-would-roll-back)
+
 **Keep eight rounds as the baseline for stable suppliers. If their ID conventions change, compare the latest rule with an earlier one before trusting it.** Two Codex agents chose stopping and rollback rules. I tested them on 60 fresh runs of the same warehouse simulation, with 400 catalogs per test batch.
 
 - **Stop early** after four consecutive rounds that each save less than $5 on validation. Count rejected edits as zero.
