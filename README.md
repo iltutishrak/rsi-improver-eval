@@ -1,6 +1,12 @@
 # When should a warehouse stop improving its routing rules?
 
-[**Who should write the next update?**](NEXT_EDIT.md) I gave the trained and original writers the same routing program. The trained writer proposed a new behavior in 33 of 100 runs, the original in 60. Neither showed a clear cost advantage. [See how a promising edit lost $598 on fresh catalogs.](NEXT_EDIT.md#a-change-i-would-roll-back)
+[**Same routes today, different updates tomorrow.**](TWINS.md) I changed how the program writes its next update without changing a single current routing choice. A different program won in 51 of 120 simulations. It proposed two different edits in 112 runs, up from 38. I found no clear savings. [Follow the $2 improvement that lost $1,138.](TWINS.md#a-change-i-would-reject)
+
+```sh
+python3 twins.py --summary twins.jsonl
+```
+
+The [earlier 100-run comparison](NEXT_EDIT.md) explains why I tested repetition. The trained writer proposed a new repair behavior in 33 runs, compared with 60 for the original writer.
 
 **Keep eight rounds as the baseline for stable suppliers. If their ID conventions change, compare the latest rule with an earlier one before trusting it.** Two Codex agents chose stopping and rollback rules. I tested them on 60 fresh runs of the same warehouse simulation, with 400 catalogs per test batch.
 
