@@ -1,5 +1,15 @@
 # When should a warehouse stop improving its routing rules?
 
+**Can a warehouse reuse the program that writes updates?** I reset the routing code and kept only the trained writer. Across 100 paired simulations it repeated the same edit in 272 of 400 rounds. The original writer repeated itself twice. Neither showed a clear cost advantage.
+
+[Read the experiment](TRANSPLANT.md) · [See how a clean audit missed 19 errors](TRANSPLANT.md#a-clean-audit-that-missed-19-errors) · [Inspect the paired runs](transplant.jsonl)
+
+```sh
+python3 transplant.py --seed 8821
+```
+
+## Does the writer matter?
+
 [**Same routes today, different updates tomorrow.**](TWINS.md) I changed how the program writes its next update without changing a single current routing choice. A different program won in 51 of 120 simulations. It proposed two different edits in 112 runs, up from 38. I found no clear savings. [Follow the $2 improvement that lost $1,138.](TWINS.md#a-change-i-would-reject)
 
 ```sh
@@ -7,6 +17,8 @@ python3 twins.py --summary twins.jsonl
 ```
 
 The [earlier 100-run comparison](NEXT_EDIT.md) explains why I tested repetition. The trained writer proposed a new repair behavior in 33 runs, compared with 60 for the original writer.
+
+## When to stop or roll back
 
 **Keep eight rounds as the baseline for stable suppliers. If their ID conventions change, compare the latest rule with an earlier one before trusting it.** Two Codex agents chose stopping and rollback rules. I tested them on 60 fresh runs of the same warehouse simulation, with 400 catalogs per test batch.
 
