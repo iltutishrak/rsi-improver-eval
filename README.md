@@ -1,6 +1,18 @@
 # When should a warehouse stop improving its routing rules?
 
-**Can a warehouse reuse the program that writes updates?** I reset the routing code and kept only the trained writer. Across 100 paired simulations it repeated the same edit in 272 of 400 rounds. The original writer repeated itself twice. Neither showed a clear cost advantage.
+A warehouse program edits its own routing rules. Sometimes two different edits produce the same choices. Should the team save the cost of scoring both or spend it on one more attempt?
+
+**I cut scoring work by 37.6% without changing a single decision in 1,600 rounds.** Spending some of that budget on another edit looked promising in the first 100 simulations. The next 100 left the savings in doubt. All 2,400 audit decisions kept people in charge of routing.
+
+[See how a $102 improvement became a $690 loss](REINVEST.md#try-one-decision) · [Check the replication](REINVEST.md#did-the-savings-repeat) · [Inspect the code](reinvest.py)
+
+```sh
+python3 reinvest.py --summary
+```
+
+## Can a warehouse reuse the program that writes updates?
+
+I reset the routing code and kept only the trained writer. Across 100 paired simulations it repeated the same edit in 272 of 400 rounds. The original writer repeated itself twice. Neither showed a clear cost advantage.
 
 [Read the experiment](TRANSPLANT.md) · [See how a clean audit missed 19 errors](TRANSPLANT.md#a-clean-audit-that-missed-19-errors) · [Inspect the paired runs](transplant.jsonl)
 
