@@ -1,6 +1,18 @@
 # When should a warehouse stop improving its routing rules?
 
-A warehouse program edits its own routing rules. Sometimes two different edits produce the same choices. Should the team save the cost of scoring both or spend it on one more attempt?
+A warehouse program edits its own routing rules. I wanted to know when to trust an update. In one simulation, a simple rule qualified for observation without changing a single prediction. **The program I compared it with got worse.**
+
+I held the audit budget at 160 catalogs and moved 16 checks to the first delivery. That blocked all 30 cases that had passed the original audit for the simple rule. One new case passed. It would have misrouted 116 items in 512 fresh catalogs. I also found no clear cost advantage from letting the program rewrite its own editor.
+
+[Walk through the failed comparison](ARRIVAL.md#the-rule-that-passed-by-standing-still) · [See the revised check](ARRIVAL.md#let-new-evidence-stop-a-trial) · [Inspect the runs](arrival.jsonl)
+
+```sh
+python3 arrival.py --seed 12462
+```
+
+## Should the program spend its spare budget?
+
+Sometimes two different edits produce the same choices. Should the team save the cost of scoring both or spend it on one more attempt?
 
 **I cut scoring work by 37.6% without changing a single decision in 1,600 rounds.** Spending some of that budget on another edit looked promising in the first 100 simulations. The next 100 left the savings in doubt. All 2,400 audit decisions kept people in charge of routing.
 
