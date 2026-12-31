@@ -10,6 +10,18 @@ I held the audit budget at 160 catalogs and moved 16 checks to the first deliver
 python3 arrival.py --seed 12462
 ```
 
+## How would you choose the program that writes the next update?
+
+I tried two ways to pick a writer for a second warehouse. One scored its own routing decisions. The other scored the fix it wrote for a clean copy of the starting program.
+
+The methods picked different training rounds in **81 of 120 simulations**. On fresh attempts the second method won 26 times, tied 68 and lost 26. In one case a $324 advantage became a $214 loss when I changed only the random draw used to write edits.
+
+[Replay the reversal](AUDITION.md#one-result-that-flipped) · [See the cost of the extra test](AUDITION.md#what-i-would-fund)
+
+```sh
+python3 -B audition.py --example
+```
+
 ## Should the program spend its spare budget?
 
 Sometimes two different edits produce the same choices. Should the team save the cost of scoring both or spend it on one more attempt?
